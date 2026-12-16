@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<!-- saved from url=(0051)https://zwave-spec.youngblood.dev/home_id_hash.html -->
+<html lang="en"><head><meta charset="utf-8">
+  <title>Home ID hash calculator</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    h1 {
+      font-size: 1.5em;
+    }
+    label {
+      display: block;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    textarea {
+      padding: 10px;
+      height: 200px;
+      font-family: monospace;
+      font-size: 16px;
+      width: 100%;
+      margin-bottom: 20px;
+      box-sizing: border-box;
+      border: 1px solid #767676;
+      border-radius: 4px;
+      resize: vertical;
+    }
+    button {
+      font-size: 16px;
+      min-height: 44px;
+      padding: 0 20px;
+      margin-right: 10px;
+    }
+  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body>
+<main>
+  <h1>Home ID hash calculator</h1>
+  <label for="homeIds">Paste Home IDs, one per line or separated by spaces or commas:</label>
+  <textarea id="homeIds" placeholder="E6A11385" autofocus autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false"></textarea>
+  <label for="results">Home IDs and their hashes:</label>
+  <textarea id="results" readonly wrap="off"></textarea>
+  <button type="button" id="copy" disabled>Copy results</button>
+  <span id="status" role="status"></span>
+</main>
+  <script type="text/javascript">
+    window.addEventListener('DOMContentLoaded', (event) => {
+      function hashFor(value) {
+        const hex = value.replace(/^0x/i, '');
+        if (!/^[0-9a-f]{8}$/i.test(hex)) {
+          return 'INVALID';
+        }
+
+        const homeId = parseInt(hex, 16); // Convert hex string to integer
+
+        let hash = 0xFF;
+        for (let i = 3; i >= 0; i--) {
+          hash ^= ((homeId >> (i * 8)) & 0xFF);
+        }
+
+        if (hash === 0x0A || hash === 0x4A || hash === 0x55) {
+          hash += 1;
+        }
+
+        return '0x' + hash.toString(16).padStart(2, '0').toUpperCase();
+      }
+
+      const results = document.getElementById('results');
+      const copy = document.getElementById('copy');
+      const status = document.getElementById('status');
+
+      document.getElementById('homeIds').addEventListener('input', function(event) {
+        const ids = event.target.value.split(/[\s,]+/).filter(id => id.length > 0);
+        const width = Math.max(0, ...ids.map(id => id.length));
+        const hashes = ids.map(hashFor);
+        results.value =
+          ids.map((id, i) => id.padEnd(width) + '  ' + hashes[i]).join('\n');
+
+        const invalid = hashes.filter(hash => hash === 'INVALID').length;
+        copy.disabled = ids.length === 0;
+        status.textContent = ids.length === 0 ? '' :
+          ids.length + (ids.length === 1 ? ' ID' : ' IDs') + (invalid > 0 ? ', ' + invalid + ' invalid' : '');
+      });
+
+      copy.addEventListener('click', function() {
+        navigator.clipboard.writeText(results.value).then(
+          () => { status.textContent = 'Copied to clipboard.'; },
+          () => { status.textContent = 'Copy failed. Select the results and copy them yourself.'; }
+        );
+      });
+    });
+  </script>
+</body></html>
