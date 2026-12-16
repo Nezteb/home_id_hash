@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- saved from url=(0051)https://zwave-spec.youngblood.dev/home_id_hash.html -->
+<!-- Lovingly borrowed from https://zwave-spec.youngblood.dev/home_id_hash.html and modified -->
 <html lang="en"><head><meta charset="utf-8">
   <title>Home ID hash calculator</title>
   <style>
@@ -47,6 +47,7 @@
   <label for="results">Home IDs and their hashes:</label>
   <textarea id="results" readonly wrap="off"></textarea>
   <button type="button" id="copy" disabled>Copy results</button>
+  <button type="button" id="copyHashes" disabled>Copy hashes only</button>
   <span id="status" role="status"></span>
 </main>
   <script type="text/javascript">
@@ -57,7 +58,7 @@
           return 'INVALID';
         }
 
-        const homeId = parseInt(hex, 16); // Convert hex string to integer
+        const homeId = parseInt(hex, 16);
 
         let hash = 0xFF;
         for (let i = 3; i >= 0; i--) {
@@ -73,27 +74,33 @@
 
       const results = document.getElementById('results');
       const copy = document.getElementById('copy');
+      const copyHashes = document.getElementById('copyHashes');
       const status = document.getElementById('status');
+      let hashes = [];
 
       document.getElementById('homeIds').addEventListener('input', function(event) {
         const ids = event.target.value.split(/[\s,]+/).filter(id => id.length > 0);
         const width = Math.max(0, ...ids.map(id => id.length));
-        const hashes = ids.map(hashFor);
+        hashes = ids.map(hashFor);
         results.value =
           ids.map((id, i) => id.padEnd(width) + '  ' + hashes[i]).join('\n');
 
         const invalid = hashes.filter(hash => hash === 'INVALID').length;
         copy.disabled = ids.length === 0;
+        copyHashes.disabled = ids.length === 0;
         status.textContent = ids.length === 0 ? '' :
           ids.length + (ids.length === 1 ? ' ID' : ' IDs') + (invalid > 0 ? ', ' + invalid + ' invalid' : '');
       });
 
-      copy.addEventListener('click', function() {
-        navigator.clipboard.writeText(results.value).then(
+      function copyText(text) {
+        navigator.clipboard.writeText(text).then(
           () => { status.textContent = 'Copied to clipboard.'; },
           () => { status.textContent = 'Copy failed. Select the results and copy them yourself.'; }
         );
-      });
+      }
+
+      copy.addEventListener('click', () => copyText(results.value));
+      copyHashes.addEventListener('click', () => copyText(hashes.join('\n')));
     });
   </script>
 </body></html>
